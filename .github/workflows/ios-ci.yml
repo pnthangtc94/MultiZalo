@@ -1,0 +1,64 @@
+name: iOS Build & Export IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-test-and-export-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Run MultiZaloCore Unit Tests (with Code Coverage)
+        working-directory: Packages/MultiZaloCore
+        run: |
+          xcodebuild test \
+            -scheme MultiZaloCore \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            -enableCodeCoverage YES \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build MultiZalo for iPhone (Unsigned Release)
+        run: |
+          xcodebuild build \
+            -project MultiZalo.xcodeproj \
+            -scheme MultiZalo \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package Unsigned MultiZalo.ipa
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/MultiZalo.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "Error: MultiZalo.app not found at $APP_PATH"
+            exit 1
+          fi
+          rm -rf dist Payload
+          mkdir -p Payload dist
+          cp -R "$APP_PATH" Payload/
+          zip -qry dist/MultiZalo.ipa Payload
+          ls -lh dist/MultiZalo.ipa
+
+      - name: Upload MultiZalo.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MultiZalo-ipa
+          path: dist/MultiZalo.ipa
+          retention-days: 30
+          if-no-files-found: error

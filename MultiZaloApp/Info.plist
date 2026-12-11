@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>vi</string>
+	<key>CFBundleDisplayName</key>
+	<string>MultiZalo</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>MultiZalo cần quyền truy cập Camera để chụp ảnh, quay video và gọi video trên Zalo Web.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>MultiZalo sử dụng Face ID để khóa và bảo vệ các phiên đăng nhập Zalo cá nhân của bạn.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>MultiZalo cần quyền truy cập Micro để gửi tin nhắn thoại và gọi thoại trên Zalo Web.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>MultiZalo cần quyền lưu ảnh và video tải về từ Zalo vào Thư viện ảnh.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>MultiZalo cần quyền truy cập Thư viện ảnh để chọn và gửi hình ảnh, video trong tin nhắn Zalo.</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+</dict>
+</plist>
