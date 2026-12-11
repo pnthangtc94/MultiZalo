@@ -8,6 +8,7 @@ import WebKit
 @MainActor
 @Observable
 final class WebPageState {
+    var isDesktopLayout = false
     var isLoading: Bool = false
     var estimatedProgress: Double = 0
     var errorMessage: String?
@@ -31,31 +32,36 @@ final class ZaloWebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate
 
     func webView(
         _ webView: WKWebView,
-        decidePolicyFor navigationAction: WKNavigationAction
-    ) async -> WKNavigationActionPolicy {
+        decidePolicyFor navigationAction: WKNavigationAction,
+        preferences: WKWebpagePreferences
+    ) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
+        if navigationAction.targetFrame?.isMainFrame == true {
+            preferences.preferredContentMode = state.isDesktopLayout ? .desktop : .mobile
+        }
+
         guard let url = navigationAction.request.url else {
-            return .allow
+            return (.allow, preferences)
         }
 
         // Handle phone/email links via system handler
         if let scheme = url.scheme?.lowercased(), scheme == "tel" || scheme == "mailto" {
             await UIApplication.shared.open(url)
-            return .cancel
+            return (.cancel, preferences)
         }
 
         // Open non-Zalo links clicked by the user in SFSafariViewController
         if navigationAction.navigationType == .linkActivated,
            !ZaloWebConfig.isInternalZaloURL(url) {
             state.externalURLToOpen = url
-            return .cancel
+            return (.cancel, preferences)
         }
 
         // Download explicit attachment links
         if navigationAction.shouldPerformDownload {
-            return .download
+            return (.download, preferences)
         }
 
-        return .allow
+        return (.allow, preferences)
     }
 
     func webView(

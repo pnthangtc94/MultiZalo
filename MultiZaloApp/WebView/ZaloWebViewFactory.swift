@@ -11,7 +11,6 @@ final class PooledWKWebView: WebViewInstance {
     private let coordinator: ZaloWebViewCoordinator
     private var progressObservation: NSKeyValueObservation?
     private var loadingObservation: NSKeyValueObservation?
-    private(set) var isDesktopLayout: Bool = false
 
     init(
         profileID: UUID,
@@ -53,14 +52,11 @@ final class PooledWKWebView: WebViewInstance {
 
     /// Toggles between mobile-scaled viewport (default for iPhone) and full PC desktop viewport.
     func toggleLayoutMode() {
-        isDesktopLayout.toggle()
-        webView.configuration.defaultWebpagePreferences.preferredContentMode = isDesktopLayout ? .desktop : .mobile
+        state.isDesktopLayout.toggle()
         let controller = webView.configuration.userContentController
         controller.removeAllUserScripts()
-        if !isDesktopLayout {
-            controller.addUserScript(ZaloWebViewFactory.makeMobileViewportScript())
-        }
-        webView.reload()
+        controller.addUserScript(ZaloWebViewFactory.makeViewportScript(isMobileLayout: !state.isDesktopLayout))
+        reloadPage()
     }
 
     func tearDown() {
@@ -85,18 +81,17 @@ final class ZaloWebViewFactory: WebViewInstanceFactory {
     func makeWebView(for profileID: UUID) -> any WebViewInstance {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: profileID)
-        // Use mobile content mode for crisp iPhone-sized rendering while keeping desktop User-Agent
-        // so chat.zalo.me does not redirect to the App Store.
-        configuration.defaultWebpagePreferences.preferredContentMode = .mobile
+        configuration.ignoresViewportScaleLimits = true
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
 
         let userContentController = WKUserContentController()
-        userContentController.addUserScript(Self.makeMobileViewportScript())
+        userContentController.addUserScript(Self.makeViewportScript(isMobileLayout: true))
         configuration.userContentController = userContentController
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        // Keep the desktop User-Agent in both layouts so Zalo serves the web app.
         webView.customUserAgent = ZaloWebConfig.desktopUserAgent
         webView.allowsBackForwardNavigationGestures = true
         webView.scrollView.bounces = true
@@ -117,25 +112,44 @@ final class ZaloWebViewFactory: WebViewInstanceFactory {
         return pooled
     }
 
-    /// Forces mobile device-width viewport so Zalo Web renders at comfortable iPhone scale.
-    static func makeMobileViewportScript() -> WKUserScript {
+    static func makeViewportScript(isMobileLayout: Bool) -> WKUserScript {
         let source = """
         (function() {
-            function applyMobileViewport() {
-                var head = document.head || document.getElementsByTagName('head')[0];
+            function applyViewport() {
+                var head = document.head;
                 if (!head) return;
-                var meta = document.querySelector('meta[name="viewport"]');
-                if (!meta) {
-                    meta = document.createElement('meta');
-                    meta.name = 'viewport';
-                    head.appendChild(meta);
+                if (\(isMobileLayout)) {
+                    var meta = document.querySelector('meta[name="viewport"]');
+                    if (!meta) {
+                        meta = document.createElement('meta');
+                        meta.name = 'viewport';
+                        head.appendChild(meta);
+                    }
+                    meta.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
                 }
-                meta.content = 'width=device-width, initial-scale=1.0, maximum-scale=2.0, viewport-fit=cover';
+
+                if (location.origin !== 'https://id.zalo.me') return;
+                var style = document.createElement('style');
+                // shortcut: Zalo's login card selectors can change, update them if the form overflows again.
+                style.textContent = `
+                    @media (max-width: 550px) {
+                        .body .body-container.show-pc-banner {
+                            min-width: 0 !important;
+                        }
+                        .show-pc-banner .zcard-body > div:has(> div > a.btn-primary) {
+                            display: none;
+                        }
+                        .body .form-signin input {
+                            font-size: 16px !important;
+                        }
+                    }
+                `;
+                head.appendChild(style);
             }
             if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', applyMobileViewport);
+                document.addEventListener('DOMContentLoaded', applyViewport);
             } else {
-                applyMobileViewport();
+                applyViewport();
             }
         })();
         """

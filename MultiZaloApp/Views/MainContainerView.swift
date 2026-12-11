@@ -18,8 +18,8 @@ struct MainContainerView: View {
     @State private var isShowingManageProfiles = false
     @State private var isShowingAddProfile = false
     @State private var isShowingSettings = false
+    @State private var isShowingLoginHelp = false
     @State private var isConfirmingQRReset = false
-    @State private var isDesktopMode = false
 
     /// Pure read-only lookup so evaluating `body` never mutates `WebViewPoolManager`.
     private var activePooledWebView: PooledWKWebView? {
@@ -51,7 +51,6 @@ struct MainContainerView: View {
             ZStack {
                 if let pooled = activePooledWebView {
                     IsolatedWebViewHost(webView: pooled.webView)
-                        .ignoresSafeArea(.keyboard, edges: .bottom)
                 } else if profileStore.activeProfileID != nil {
                     ProgressView("Đang khởi tạo phiên Zalo...")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -81,7 +80,6 @@ struct MainContainerView: View {
         }
         .onChange(of: profileStore.activeProfileID) { _, _ in
             ensureActiveWebViewLoaded()
-            isDesktopMode = activePooledWebView?.isDesktopLayout ?? false
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             webViewPool.handleMemoryWarning(keeping: profileStore.activeProfileID)
@@ -130,6 +128,11 @@ struct MainContainerView: View {
         ) { item in
             ShareSheetView(fileURL: item.url)
         }
+        .alert("Trợ giúp đăng nhập Zalo", isPresented: $isShowingLoginHelp) {
+            Button("Đã hiểu", role: .cancel) {}
+        } message: {
+            Text("Bạn có thể thử mục ☰ → Đăng nhập với mật khẩu trên trang Zalo. Nếu Zalo yêu cầu mã QR vì lý do bảo mật, hãy dùng camera trong ứng dụng Zalo để quét mã đang hiển thị trên màn hình khác. Cách dùng ảnh QR đã lưu trên cùng iPhone chưa được xác nhận cho luồng này.")
+        }
         .confirmationDialog(
             "Đăng nhập lại bằng mã QR?",
             isPresented: $isConfirmingQRReset,
@@ -149,6 +152,7 @@ struct MainContainerView: View {
     }
 
     private var topBar: some View {
+        let isDesktopMode = activePooledWebView?.state.isDesktopLayout ?? false
         HStack(spacing: 12) {
             if let active = profileStore.activeProfile {
                 HStack(spacing: 8) {
@@ -168,12 +172,12 @@ struct MainContainerView: View {
 
             Button {
                 activePooledWebView?.toggleLayoutMode()
-                isDesktopMode = activePooledWebView?.isDesktopLayout ?? false
             } label: {
                 Image(systemName: isDesktopMode ? "desktopcomputer" : "iphone")
             }
             .disabled(activePooledWebView == nil)
             .accessibilityLabel("Chuyển giao diện Mobile / PC")
+            .accessibilityValue(isDesktopMode ? "PC" : "Điện thoại")
 
             Button {
                 activePooledWebView?.reloadPage()
@@ -183,13 +187,18 @@ struct MainContainerView: View {
             .disabled(activePooledWebView == nil)
             .accessibilityLabel("Tải lại trang")
 
-            Button {
-                isConfirmingQRReset = true
+            Menu {
+                Button("Trợ giúp đăng nhập") {
+                    isShowingLoginHelp = true
+                }
+                Button("Đăng nhập lại bằng mã QR") {
+                    isConfirmingQRReset = true
+                }
             } label: {
                 Image(systemName: "qrcode")
             }
             .disabled(profileStore.activeProfileID == nil)
-            .accessibilityLabel("Đăng nhập lại bằng mã QR")
+            .accessibilityLabel("Tùy chọn đăng nhập Zalo")
 
             Button {
                 isShowingSettings = true
