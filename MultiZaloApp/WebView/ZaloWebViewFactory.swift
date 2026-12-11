@@ -57,7 +57,6 @@ final class PooledWKWebView: WebViewInstance {
         webView.configuration.defaultWebpagePreferences.preferredContentMode = isDesktopLayout ? .desktop : .mobile
         let controller = webView.configuration.userContentController
         controller.removeAllUserScripts()
-        controller.addUserScript(ZaloWebViewFactory.makeQRVisibilityKeepAliveScript())
         if !isDesktopLayout {
             controller.addUserScript(ZaloWebViewFactory.makeMobileViewportScript())
         }
@@ -95,7 +94,6 @@ final class ZaloWebViewFactory: WebViewInstanceFactory {
 
         let userContentController = WKUserContentController()
         userContentController.addUserScript(Self.makeMobileViewportScript())
-        userContentController.addUserScript(Self.makeQRVisibilityKeepAliveScript())
         configuration.userContentController = userContentController
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -142,32 +140,5 @@ final class ZaloWebViewFactory: WebViewInstanceFactory {
         })();
         """
         return WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
-    }
-
-    /// Prevents Zalo's login page from resetting the QR code when the user temporarily switches
-    /// to the official Zalo app on the same iPhone to scan a QR screenshot.
-    static func makeQRVisibilityKeepAliveScript() -> WKUserScript {
-        let source = """
-        (function() {
-            try {
-                Object.defineProperty(document, 'hidden', {
-                    get: function() { return false; },
-                    configurable: true
-                });
-                Object.defineProperty(document, 'visibilityState', {
-                    get: function() { return 'visible'; },
-                    configurable: true
-                });
-                document.addEventListener('visibilitychange', function(e) {
-                    var host = window.location.hostname || '';
-                    var path = window.location.pathname || '';
-                    if (host.indexOf('id.zalo.me') !== -1 || path.indexOf('login') !== -1) {
-                        e.stopImmediatePropagation();
-                    }
-                }, true);
-            } catch (err) {}
-        })();
-        """
-        return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
     }
 }
