@@ -19,6 +19,7 @@ struct MainContainerView: View {
     @State private var isShowingAddProfile = false
     @State private var isShowingSettings = false
     @State private var isConfirmingQRReset = false
+    @State private var isDesktopMode = false
 
     /// Pure read-only lookup so evaluating `body` never mutates `WebViewPoolManager`.
     private var activePooledWebView: PooledWKWebView? {
@@ -80,6 +81,7 @@ struct MainContainerView: View {
         }
         .onChange(of: profileStore.activeProfileID) { _, _ in
             ensureActiveWebViewLoaded()
+            isDesktopMode = activePooledWebView?.isDesktopLayout ?? false
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             webViewPool.handleMemoryWarning(keeping: profileStore.activeProfileID)
@@ -163,6 +165,15 @@ struct MainContainerView: View {
             }
 
             Spacer()
+
+            Button {
+                activePooledWebView?.toggleLayoutMode()
+                isDesktopMode = activePooledWebView?.isDesktopLayout ?? false
+            } label: {
+                Image(systemName: isDesktopMode ? "desktopcomputer" : "iphone")
+            }
+            .disabled(activePooledWebView == nil)
+            .accessibilityLabel("Chuyển giao diện Mobile / PC")
 
             Button {
                 activePooledWebView?.reloadPage()

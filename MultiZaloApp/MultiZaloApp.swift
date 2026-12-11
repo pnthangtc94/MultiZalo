@@ -1,5 +1,29 @@
 import MultiZaloCore
 import SwiftUI
+import UIKit
+
+/// Requests a short iOS background execution window (~25-30s) when the user temporarily
+/// switches to the official Zalo app on the same iPhone to scan a QR login screenshot,
+/// keeping the WebView QR session alive instead of letting iOS suspend the socket immediately.
+@MainActor
+final class BackgroundTaskKeeper {
+    private var taskID: UIBackgroundTaskIdentifier = .invalid
+
+    func begin() {
+        end()
+        taskID = UIApplication.shared.beginBackgroundTask(withName: "MultiZaloQRKeepAlive") { [weak self] in
+            Task { @MainActor in
+                self?.end()
+            }
+        }
+    }
+
+    func end() {
+        guard taskID != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(taskID)
+        taskID = .invalid
+    }
+}
 
 @main
 struct MultiZaloApp: App {
@@ -8,6 +32,7 @@ struct MultiZaloApp: App {
     @State private var webViewPool: WebViewPoolManager
     @State private var profileStore: ProfileStore
     @State private var lockManager: AppLockManager
+    private let backgroundKeeper = BackgroundTaskKeeper()
 
     init() {
         let factory = ZaloWebViewFactory()
@@ -51,8 +76,16 @@ struct MultiZaloApp: App {
             .animation(.easeInOut(duration: 0.2), value: lockManager.isLocked)
             .animation(.easeInOut(duration: 0.15), value: scenePhase)
             .onChange(of: scenePhase) { _, newPhase in
-                if newPhase == .background {
+                switch newPhase {
+                case .background:
+                    backgroundKeeper.begin()
                     lockManager.lockIfNeeded()
+                case .active:
+                    backgroundKeeper.end()
+                case .inactive:
+                    break
+                @unknown default:
+                    break
                 }
             }
         }
