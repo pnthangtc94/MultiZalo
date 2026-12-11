@@ -20,9 +20,15 @@ struct MainContainerView: View {
     @State private var isShowingSettings = false
     @State private var isConfirmingQRReset = false
 
+    /// Pure read-only lookup so evaluating `body` never mutates `WebViewPoolManager`.
     private var activePooledWebView: PooledWKWebView? {
         guard let activeID = profileStore.activeProfileID else { return nil }
-        return webViewPool.webView(for: activeID) as? PooledWKWebView
+        return webViewPool.existingWebView(for: activeID) as? PooledWKWebView
+    }
+
+    private func ensureActiveWebViewLoaded() {
+        guard let activeID = profileStore.activeProfileID else { return }
+        _ = webViewPool.webView(for: activeID)
     }
 
     var body: some View {
@@ -45,6 +51,10 @@ struct MainContainerView: View {
                 if let pooled = activePooledWebView {
                     IsolatedWebViewHost(webView: pooled.webView)
                         .ignoresSafeArea(.keyboard, edges: .bottom)
+                } else if profileStore.activeProfileID != nil {
+                    ProgressView("Đang khởi tạo phiên Zalo...")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color(.systemBackground))
                 } else {
                     emptyStateView
                 }
@@ -64,6 +74,12 @@ struct MainContainerView: View {
                     isShowingAddProfile = true
                 }
             )
+        }
+        .onAppear {
+            ensureActiveWebViewLoaded()
+        }
+        .onChange(of: profileStore.activeProfileID) { _, _ in
+            ensureActiveWebViewLoaded()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             webViewPool.handleMemoryWarning(keeping: profileStore.activeProfileID)

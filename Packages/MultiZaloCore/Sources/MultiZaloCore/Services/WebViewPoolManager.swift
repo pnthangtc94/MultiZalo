@@ -7,10 +7,11 @@ import Observation
 @MainActor
 @Observable
 public final class WebViewPoolManager {
-    private let factory: any WebViewInstanceFactory
+    @ObservationIgnored private let factory: any WebViewInstanceFactory
     private var pool: [UUID: any WebViewInstance] = [:]
     /// Ordered from least-recently-used (index 0) to most-recently-used (last).
-    private var usageOrder: [UUID] = []
+    /// Ignored by Observation so LRU bookkeeping never triggers SwiftUI re-renders.
+    @ObservationIgnored private var usageOrder: [UUID] = []
 
     /// Maximum number of concurrent live WebViews kept in memory.
     public var maxActiveWebViews: Int {
@@ -90,6 +91,7 @@ public final class WebViewPoolManager {
     }
 
     private func touch(_ profileID: UUID) {
+        if usageOrder.last == profileID { return }
         usageOrder.removeAll { $0 == profileID }
         usageOrder.append(profileID)
     }

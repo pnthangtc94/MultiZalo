@@ -74,4 +74,18 @@ final class WebViewPoolManagerTests: XCTestCase {
         XCTAssertFalse(pool.hasActiveWebView(for: id))
         XCTAssertEqual(pool.activeCount, 0)
     }
+
+    func testExistingWebViewIsPureReadAndDoesNotTriggerCreation() {
+        let factory = MockWebViewFactory()
+        let pool = WebViewPoolManager(factory: factory)
+        let id = UUID()
+
+        XCTAssertNil(pool.existingWebView(for: id))
+        XCTAssertEqual(factory.createdIDs.count, 0)
+
+        let created = pool.webView(for: id)
+        let readBack = pool.existingWebView(for: id)
+        XCTAssertTrue(created === readBack)
+        XCTAssertEqual(factory.createdIDs.count, 1)
+    }
 }
