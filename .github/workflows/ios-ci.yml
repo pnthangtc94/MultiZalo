@@ -22,12 +22,7 @@ jobs:
 
       - name: Run MultiZaloCore Unit Tests (with Code Coverage)
         working-directory: Packages/MultiZaloCore
-        run: |
-          xcodebuild test \
-            -scheme MultiZaloCore \
-            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
-            -enableCodeCoverage YES \
-            CODE_SIGNING_ALLOWED=NO
+        run: swift test --enable-code-coverage
 
       - name: Build MultiZalo for iPhone (Unsigned Release)
         run: |
