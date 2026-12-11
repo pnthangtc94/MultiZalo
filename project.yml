@@ -25,12 +25,14 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: MultiZaloApp
-    info:
-      path: MultiZaloApp/Info.plist
+        excludes:
+          - Info.plist
     dependencies:
       - package: MultiZaloCore
     settings:
       base:
+        INFOPLIST_FILE: MultiZaloApp/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
         PRODUCT_BUNDLE_IDENTIFIER: com.multizalo.app
         PRODUCT_NAME: MultiZalo
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

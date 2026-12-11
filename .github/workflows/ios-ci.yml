@@ -49,6 +49,8 @@ jobs:
             echo "Error: MultiZalo.app not found at $APP_PATH"
             exit 1
           fi
+          echo "=== Verifying compiled Info.plist ==="
+          plutil -p "$APP_PATH/Info.plist"
           rm -rf dist Payload
           mkdir -p Payload dist
           cp -R "$APP_PATH" Payload/
