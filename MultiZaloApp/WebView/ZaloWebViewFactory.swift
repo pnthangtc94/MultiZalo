@@ -83,6 +83,7 @@ final class ZaloWebViewFactory: WebViewInstanceFactory {
         configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: profileID)
         configuration.ignoresViewportScaleLimits = true
         configuration.allowsInlineMediaPlayback = true
+        configuration.allowsPictureInPictureMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
 

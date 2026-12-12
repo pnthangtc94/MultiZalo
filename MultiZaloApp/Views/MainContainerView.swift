@@ -20,6 +20,7 @@ struct MainContainerView: View {
     @State private var isShowingSettings = false
     @State private var isShowingLoginHelp = false
     @State private var isConfirmingQRReset = false
+    @State private var qrKeepAlive = QRBackgroundKeepAliveManager()
 
     /// Pure read-only lookup so evaluating `body` never mutates `WebViewPoolManager`.
     private var activePooledWebView: PooledWKWebView? {
@@ -35,6 +36,10 @@ struct MainContainerView: View {
     var body: some View {
         VStack(spacing: 0) {
             topBar
+
+            if qrKeepAlive.isActive {
+                qrKeepAliveBanner
+            }
 
             if let pageState = activePooledWebView?.state {
                 if pageState.isLoading && pageState.estimatedProgress < 1.0 {
@@ -189,6 +194,21 @@ struct MainContainerView: View {
             .accessibilityLabel("Tải lại trang")
 
             Menu {
+                Button {
+                    guard let pooled = activePooledWebView else { return }
+                    qrKeepAlive.startKeepAlive(durationSeconds: 60)
+                    Task {
+                        do {
+                            try await qrKeepAlive.captureAndSaveQRToPhotos(from: pooled.webView)
+                        } catch {
+                            pooled.state.errorMessage = error.localizedDescription
+                        }
+                    }
+                } label: {
+                    Label("Lưu QR & Giữ nền 60s", systemImage: "qrcode.viewfinder")
+                }
+                .disabled(activePooledWebView == nil)
+
                 Button("Trợ giúp đăng nhập") {
                     isShowingLoginHelp = true
                 }
@@ -196,7 +216,8 @@ struct MainContainerView: View {
                     isConfirmingQRReset = true
                 }
             } label: {
-                Image(systemName: "qrcode")
+                Image(systemName: qrKeepAlive.isActive ? "qrcode.viewfinder" : "qrcode")
+                    .foregroundStyle(qrKeepAlive.isActive ? Color.green : Color.accentColor)
             }
             .disabled(profileStore.activeProfileID == nil)
             .accessibilityLabel("Tùy chọn đăng nhập Zalo")
@@ -214,6 +235,33 @@ struct MainContainerView: View {
         .overlay(alignment: .bottom) {
             Divider()
         }
+    }
+
+    private var qrKeepAliveBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "antenna.radiowaves.left.and.right")
+                .foregroundStyle(.white)
+            Text(qrKeepAlive.statusMessage ?? "Đang giữ phiên QR chạy nền (\(qrKeepAlive.remainingSeconds)s) — hãy mở Zalo quét ảnh ngay!")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.white)
+                .lineLimit(2)
+            Spacer()
+            Text("\(qrKeepAlive.remainingSeconds)s")
+                .font(.caption.monospacedDigit().bold())
+                .foregroundStyle(.white.opacity(0.9))
+            Button("Dừng") {
+                qrKeepAlive.stopKeepAlive()
+                qrKeepAlive.clearStatusMessage()
+            }
+            .font(.caption.bold())
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(.white.opacity(0.22), in: Capsule())
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(Color.green.gradient)
     }
 
     private func errorBanner(message: String) -> some View {
