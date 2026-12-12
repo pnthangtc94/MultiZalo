@@ -105,15 +105,24 @@ final class QRBackgroundKeepAliveManager {
 
         let snapshot: UIImage
         do {
-            snapshot = try await webView.takeSnapshot(with: nil)
+            snapshot = try await webView.takeSnapshot(configuration: nil)
         } catch {
             throw QRCaptureError.snapshotFailed
         }
 
-        try await PHPhotoLibrary.shared().performChanges {
-            PHAssetChangeRequest.creationRequestForAsset(from: snapshot)
+        guard let pngData = snapshot.pngData() else {
+            throw QRCaptureError.snapshotFailed
         }
+
+        try await Self.saveImageDataToPhotos(pngData)
         statusMessage = "Đã lưu ảnh QR vào Ảnh. Mở app Zalo → Quét QR → Chọn ảnh mới nhất ngay!"
+    }
+
+    nonisolated private static func saveImageDataToPhotos(_ imageData: Data) async throws {
+        try await PHPhotoLibrary.shared().performChanges {
+            let request = PHAssetCreationRequest.forAsset()
+            request.addResource(with: .photo, data: imageData, options: nil)
+        }
     }
 
     func clearStatusMessage() {
