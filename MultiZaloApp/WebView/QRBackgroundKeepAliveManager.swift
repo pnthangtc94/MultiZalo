@@ -105,7 +105,7 @@ final class QRBackgroundKeepAliveManager {
 
         let snapshot: UIImage
         do {
-            snapshot = try await webView.takeSnapshot(configuration: nil)
+            snapshot = try await webView.takeSnapshot(with: nil)
         } catch {
             throw QRCaptureError.snapshotFailed
         }
