@@ -151,6 +151,7 @@ struct MainContainerView: View {
         }
     }
 
+    @ViewBuilder
     private var topBar: some View {
         let isDesktopMode = activePooledWebView?.state.isDesktopLayout ?? false
         HStack(spacing: 12) {
